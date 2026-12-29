@@ -1,0 +1,6 @@
+{
+  "name": "Student CRUD & Local AI Assistant",
+  "description": "Manage student records with SQLite persistence, ask natural-language questions powered by local Ollama Llama, and deploy as a Linux systemd service.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

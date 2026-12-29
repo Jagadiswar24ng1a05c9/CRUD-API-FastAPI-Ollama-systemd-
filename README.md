@@ -1,112 +1,134 @@
-**Student Ledger — Student CRUD & Local AI Assistant**
+# Student CRUD & Local AI Assistant
 
-A full-stack application combining student record management (CRUD) with a local AI assistant powered by Ollama (qwen2.5:0.5b or any local model), backed by FastAPI + Uvicorn, a React + TypeScript + Vite frontend, and a Linux systemd deployment setup.
+A complete full-stack project combining:
 
-Screenshots
+1. **Python FastAPI Backend** with SQLAlchemy + SQLite (`students.db`), Pydantic v2 validation, CORS, HTTP status codes (`201`, `204`, `404`, `409`, `422`, `503`), and structured JSON logging for `journalctl`.
+2. **Local Ollama Llama Integration** (`llama3.2` by default) with zero paid external API keys, optional live student context grounding, graceful offline handling, and persistent `qa_history`.
+3. **Linux Background Service (`new.service`)** configured for `/opt/student-ai` on port `8000`.
+4. **Warm Editorial React Web UI** (plus an Express preview mirror so the UI runs interactively immediately inside Node.js environments).
 
-**1. Student Directory (CRUD Workspace)**
-<img width="1825" height="1072" alt="docsimagesstudent-directory" src="https://github.com/user-attachments/assets/5354e2f3-2c24-4afb-8ec0-6d383cbf5ab5" />
+---
 
-Create, search, filter by department or year (Y1–Y4), edit, and delete student records persisted to the local database. Every change is immediately available as grounding context for the local Ollama assistant.
+## Project Structure
 
+```text
+.
+├── backend/
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── config.py          # pydantic-settings (.env configuration)
+│   │   ├── database.py        # SQLAlchemy engine & SessionLocal (SQLite default)
+│   │   ├── logging_config.py  # Structured JSON stdout/stderr logger
+│   │   ├── main.py            # FastAPI routes, CORS, lifespan, error handling
+│   │   ├── models.py          # Student & QAHistory ORM models
+│   │   ├── ollama_client.py   # Async Ollama HTTP client & context builder
+│   │   └── schemas.py         # Pydantic v2 request/response schemas
+│   └── init_db.py             # Idempotent schema creation + 6 sample students
+├── scripts/
+│   └── test_api.sh            # curl smoke tests for health, CRUD, and /ai/ask
+├── systemd/
+│   └── new.service            # Production systemd unit (/opt/student-ai :8000)
+├── src/                       # React + Vite + Tailwind warm editorial frontend
+├── server.ts                  # Express preview API mirror for Node.js runtime
+├── requirements.txt           # Python dependencies
+├── .env.example               # Environment variable template
+└── README.md
+```
 
-Figure 1: Student Directory workspace with search, department dropdown, and year filters.
+---
 
-**2. Local AI Assistant**
-<img width="1507" height="1078" alt="docsimageslocal-ai-assistant" src="https://github.com/user-attachments/assets/b426abf7-31cb-4010-a6c5-f42ce2bc8aa0" />
+## Quick Start (Linux / FastAPI + SQLite + Ollama)
 
-Ask natural-language questions sent directly to your local Ollama daemon via POST /ai/ask with zero paid external API keys. Includes quick-prompt chips, optional grounding in current student records, and persistent qa_history.
+### 1. Prepare `/opt/student-ai` and Virtual Environment
 
+```bash
+sudo mkdir -p /opt/student-ai
+sudo chown -R $USER:$USER /opt/student-ai
+cp -r . /opt/student-ai/
+cd /opt/student-ai
 
-Figure 2: Local AI Assistant interface connected to Ollama with saved Q&A History.
-
-**3. Linux Service & FastAPI Deployment**
-<img width="1722" height="1071" alt="docsimagesdeployment-reference" src="https://github.com/user-attachments/assets/53e29ea4-e89f-45b3-ab50-dd9056ed0f9f" />
-
-Built-in reference view with the ready-to-use /etc/systemd/system/new.service unit file, copyable systemctl commands, and environment bootstrap instructions for /opt/student-ai on port 8000.
-
-
-Figure 3: Linux Service & FastAPI Deployment reference view.
-
-**Key Features:**
-
-Students Workspace: Full CRUD operations with live search (name, roll number, email, notes), department dropdown, and year filters (All, Y1–Y4).
-
-Local AI Assistant: Powered by a local Ollama instance (e.g., qwen2.5:0.5b) with record grounding and saved Q&A History.
-
-Service Health Bar: Live indicators for API Ready, Ollama Connected, student count, Q&A log count, and quick-copy systemctl / journalctl commands.
-
-Deployment Reference: In-app systemd unit file generator and step-by-step Linux deployment guide.
-
-**Project Structure:**
-
-<img width="1728" height="2304" alt="Gemini_Generated_Image_1084cae261cc6654" src="https://github.com/user-attachments/assets/bf15c179-961b-4dfa-98e8-c332d9549243" />
-
-
-
-**Prerequisites:**
-
-Node.js & npm (for the frontend and server.ts)
-
-Python 3 (for the FastAPI backend)
-
-Ollama installed and running locally with a pulled model:
-
-ollama pull qwen2.5:0.5b
-
-
-**Local Setup & Installation:**
-
-1. Environment Variables:
-
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
 cp .env.example .env
+```
 
+### 2. Initialize the Database (Creates Tables + Seeds 6 Students)
 
-2. Backend Setup (FastAPI + Uvicorn):
-
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+```bash
 python backend/init_db.py
+```
+
+The initializer is idempotent—re-running it skips existing roll numbers. To switch from SQLite to PostgreSQL or MySQL, update `DATABASE_URL` in `.env`.
+
+### 3. Install and Start Ollama with `llama3.2`
+
+```bash
+ollama serve
+ollama pull llama3.2
+curl http://127.0.0.1:11434/api/tags
+```
+
+### 4. Run Locally (Development)
+
+```bash
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
+Interactive OpenAPI docs are available at `http://127.0.0.1:8000/docs`.
 
-3. Frontend Setup:
+---
 
-npm install
-npm run dev
+## Install as a Linux `systemd` Service (`new.service`)
 
+Edit `User=` and `Group=` in `systemd/new.service` if your host user differs from `ubuntu`.
 
-**API Testing:**
-
-Run the included test script against your running backend:
-
-bash scripts/test_api.sh
-
-
-**Linux Deployment (systemd):**
-
-The repository includes a sample unit file at systemd/new.service configured for /opt/student-ai on port 8000.
-
-1. Bootstrap Environment:
-
-sudo mkdir -p /opt/student-ai && cd /opt/student-ai
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-
-2. Install & Start the Service:
-
+```bash
 sudo nano /etc/systemd/system/new.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now new.service
+sudo systemctl start new.service
 sudo systemctl status new.service
-
-
-3. Follow Live Logs:
-
 sudo journalctl -u new.service -f
+```
 
+You can also copy the pre-built file directly before inspecting:
 
+```bash
+sudo cp /opt/student-ai/systemd/new.service /etc/systemd/system/new.service
+```
 
+---
+
+## API Reference
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Service status, DB counts, and Ollama reachability |
+| `POST` | `/students` | Create student (`201 Created`, `409` duplicate, `422` invalid) |
+| `GET` | `/students` | List students (`?search=`, `?department=`, `?year=`) |
+| `GET` | `/students/{student_id}` | Retrieve one student (`404` if missing) |
+| `PUT` | `/students/{student_id}` | Update student record (`404` / `409` / `422`) |
+| `DELETE` | `/students/{student_id}` | Delete student record (`204 No Content`) |
+| `POST` | `/ai/ask` | Query local Ollama (`POST /bot/ask` alias supported) |
+| `GET` | `/ai/history` | List persisted Q&A exchanges newest-first |
+| `DELETE` | `/ai/history/{id}` | Delete one saved exchange (`204` / `404`) |
+| `DELETE` | `/ai/history` | Clear all saved Q&A history (`204`) |
+
+Run the automated `curl` smoke test against FastAPI (default port `8000`) or the preview server (port `3000`):
+
+```bash
+bash scripts/test_api.sh http://127.0.0.1:8000
+```
+
+---
+
+## Running the Web UI Preview
+
+```bash
+npm install
+npm run dev
+```
+
+In Node.js preview mode, `server.ts` serves both the React interface and an Express API mirror backed by `./data/preview_store.json` (seeded idempotently with the same 6 sample students). When Ollama is not running locally, `POST /ai/ask` returns a structured HTTP `503` diagnostic with remediation steps and a preview of the exact student context prepared for Llama.
