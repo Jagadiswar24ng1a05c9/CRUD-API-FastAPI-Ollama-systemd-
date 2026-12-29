@@ -1,5 +1,7 @@
 # Student CRUD & Local AI Assistant
-
+<img width="1825" height="1072" alt="docsimagesstudent-directory" src="https://github.com/user-attachments/assets/21d4d325-86a7-4371-9943-9c1ebf1bf043" />
+<img width="1507" height="1078" alt="docsimageslocal-ai-assistant" src="https://github.com/user-attachments/assets/43585f36-6fea-4678-81cd-2844eb90e07f" />
+<img width="1722" height="1071" alt="docsimagesdeployment-reference" src="https://github.com/user-attachments/assets/ff20ac80-f0cb-4272-98e3-c8f7697378bd" />
 A complete full-stack project combining:
 
 1. **Python FastAPI Backend** with SQLAlchemy + SQLite (`students.db`), Pydantic v2 validation, CORS, HTTP status codes (`201`, `204`, `404`, `409`, `422`, `503`), and structured JSON logging for `journalctl`.
